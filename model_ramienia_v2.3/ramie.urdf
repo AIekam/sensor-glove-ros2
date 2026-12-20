@@ -1,0 +1,152 @@
+<?xml version="1.0"?>
+<!-- Ramię do projektu przejściowego (wersja 2.3 = prosty wygląd v2 + chwytak obrócony o 90° jak w v2.2, 20.11.2026): obrotowa podstawa, bark,
+     stały łokieć, chwytak na końcu przedramienia.
+     Sterowane przeguby: base_rotation (phi), shoulder (theta), gripper (z). -->
+<robot name="ramie">
+
+  <material name="szary"><color rgba="0.5 0.5 0.5 1"/></material>
+  <material name="pomaranczowy"><color rgba="1.0 0.5 0.1 1"/></material>
+  <material name="ciemny"><color rgba="0.2 0.2 0.2 1"/></material>
+
+  <!-- Podstawa (nieruchoma) -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0.02"/>
+      <geometry><cylinder radius="0.06" length="0.04"/></geometry>
+      <material name="szary"/>
+    </visual>
+  </link>
+
+  <!-- Obrotowa kolumna: q1 = k * phi (przechylenie dłoni) -->
+  <link name="turret_link">
+    <visual>
+      <origin xyz="0 0 0.04"/>
+      <geometry><cylinder radius="0.03" length="0.08"/></geometry>
+      <material name="pomaranczowy"/>
+    </visual>
+  </link>
+
+  <joint name="base_rotation" type="revolute">
+    <parent link="base_link"/>
+    <child link="turret_link"/>
+    <origin xyz="0 0 0.04"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.57" upper="1.57" effort="10" velocity="2.0"/>
+  </joint>
+
+  <!-- Ramię (20 cm): q2 = k * theta (pochylenie dłoni).
+       W pozycji zero pochylone o 45 stopni do przodu.
+       Górny limit 0.35 rad: dalej chwytak wchodziłby w stół. -->
+  <link name="upper_arm">
+    <visual>
+      <origin xyz="0 0 0.10"/>
+      <geometry><box size="0.04 0.04 0.20"/></geometry>
+      <material name="pomaranczowy"/>
+    </visual>
+  </link>
+
+  <joint name="shoulder" type="revolute">
+    <parent link="turret_link"/>
+    <child link="upper_arm"/>
+    <origin xyz="0 0 0.08" rpy="0 0.785 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.2" upper="0.35" effort="10" velocity="2.0"/>
+  </joint>
+
+  <!-- Przedramię (18 cm), łokieć na stałe: przedramię opada lekko w dół -->
+  <link name="forearm">
+    <visual>
+      <origin xyz="0 0 0.09"/>
+      <geometry><box size="0.035 0.035 0.18"/></geometry>
+      <material name="pomaranczowy"/>
+    </visual>
+  </link>
+
+  <joint name="elbow" type="fixed">
+    <parent link="upper_arm"/>
+    <child link="forearm"/>
+    <origin xyz="0 0 0.20" rpy="0 1.309 0"/>
+  </joint>
+
+  <!-- Chwytak na końcu przedramienia, obrócony o 90° wokół osi przedramienia (palce zamykają się na boki).
+       Palce zamykane wg z (zgięcie palca 0–1) -->
+  <link name="gripper_base">
+    <visual>
+      <origin xyz="0 0 0.01"/>
+      <geometry><box size="0.09 0.03 0.02"/></geometry>
+      <material name="ciemny"/>
+    </visual>
+  </link>
+
+  <joint name="gripper_mount" type="fixed">
+    <parent link="forearm"/>
+    <child link="gripper_base"/>
+    <origin xyz="0 0 0.18" rpy="0 0 1.5708"/>
+  </joint>
+
+  <link name="left_finger">
+    <visual>
+      <origin xyz="0 0 0.025"/>
+      <geometry><box size="0.01 0.02 0.05"/></geometry>
+      <material name="ciemny"/>
+    </visual>
+  </link>
+
+  <!-- 0 = chwytak otwarty, 0.035 = zamknięty -->
+  <joint name="gripper" type="prismatic">
+    <parent link="gripper_base"/>
+    <child link="left_finger"/>
+    <origin xyz="-0.04 0 0.02"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0.0" upper="0.035" effort="5" velocity="0.1"/>
+  </joint>
+
+  <link name="right_finger">
+    <visual>
+      <origin xyz="0 0 0.025"/>
+      <geometry><box size="0.01 0.02 0.05"/></geometry>
+      <material name="ciemny"/>
+    </visual>
+  </link>
+
+  <!-- Drugi palec porusza się lustrzanie za pierwszym (mimic) -->
+  <joint name="gripper_mirror" type="prismatic">
+    <parent link="gripper_base"/>
+    <child link="right_finger"/>
+    <origin xyz="0.04 0 0.02"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="0.0" upper="0.035" effort="5" velocity="0.1"/>
+    <mimic joint="gripper" multiplier="1" offset="0"/>
+  </joint>
+
+  <!-- Stawy barku i łokcia jako osobne linki (RViz bierze kolor linku
+       z pierwszego elementu, więc walce w ramieniu robiły je czarnym) -->
+  <link name="shoulder_cap">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.025" length="0.05"/></geometry>
+      <material name="ciemny"/>
+    </visual>
+  </link>
+
+  <joint name="shoulder_cap_mount" type="fixed">
+    <parent link="upper_arm"/>
+    <child link="shoulder_cap"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <link name="elbow_cap">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.02" length="0.045"/></geometry>
+      <material name="ciemny"/>
+    </visual>
+  </link>
+
+  <joint name="elbow_cap_mount" type="fixed">
+    <parent link="forearm"/>
+    <child link="elbow_cap"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+</robot>
